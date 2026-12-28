@@ -169,6 +169,14 @@ public class LyricPlayerActivity extends Activity {
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.addView(infoText, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        doneSelBtn = new Button(this);
+        doneSelBtn.setText("完成");
+        doneSelBtn.setTextSize(11);
+        doneSelBtn.setVisibility(View.GONE);
+        doneSelBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { player.finishSelection(); }
+        });
+        header.addView(doneSelBtn);
         togglePanelBtn = new Button(this);
         togglePanelBtn.setText("收起");
         togglePanelBtn.setTextSize(11);
@@ -362,30 +370,58 @@ public class LyricPlayerActivity extends Activity {
         row8.addView(glowSeek, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         settingsPanel.addView(row8);
 
+        // 已唱内容放大：正在播放的行里已经唱过的部分稍微放大（开关 + 倍率）
+        LinearLayout rowSung = new LinearLayout(this);
+        rowSung.setOrientation(LinearLayout.HORIZONTAL);
+        rowSung.setGravity(Gravity.CENTER_VERTICAL);
+        rowSung.addView(makeSwitch("已唱放大", true, new CompoundButton.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(CompoundButton b, boolean on) { player.setEnableSungScale(on); }
+        }));
+        final TextView sungLabel = new TextView(this);
+        sungLabel.setText("倍率 4%");
+        sungLabel.setTextColor(0xFFD0D0D0);
+        sungLabel.setTextSize(11);
+        sungLabel.setPadding(dp(6), 0, dp(6), 0);
+        rowSung.addView(sungLabel);
+        SeekBar sungSeek = new SeekBar(this);
+        sungSeek.setMax(30);
+        sungSeek.setProgress(4);
+        sungSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar sb, int progress, boolean fromUser) {
+                int pct = Math.max(0, progress);
+                player.setSungScaleAmount(pct / 100.0);
+                sungLabel.setText("倍率 " + pct + "%");
+            }
+            @Override public void onStartTrackingTouch(SeekBar sb) { }
+            @Override public void onStopTrackingTouch(SeekBar sb) { }
+        });
+        rowSung.addView(sungSeek, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        settingsPanel.addView(rowSung);
+
         // ---- background customization (brightness / saturation / vignette / tint) ----
         bgBrightLabel = new TextView(this);
-        addSliderRow(panel, "亮度", 100, 20, 200, bgBrightLabel, new SliderCallback() {
+        addSliderRow(settingsPanel, "亮度", 100, 20, 200, bgBrightLabel, new SliderCallback() {
             @Override public void onValue(int v) {
                 coverBackground.setBrightness(v / 100f);
                 bgBrightLabel.setText("亮度 " + v + "%");
             }
         });
         bgSatLabel = new TextView(this);
-        addSliderRow(panel, "饱和", 100, 0, 300, bgSatLabel, new SliderCallback() {
+        addSliderRow(settingsPanel, "饱和", 100, 0, 300, bgSatLabel, new SliderCallback() {
             @Override public void onValue(int v) {
                 coverBackground.setSaturation(v / 100f);
                 bgSatLabel.setText("饱和 " + v + "%");
             }
         });
         bgVigLabel = new TextView(this);
-        addSliderRow(panel, "暗角", 100, 0, 150, bgVigLabel, new SliderCallback() {
+        addSliderRow(settingsPanel, "暗角", 100, 0, 150, bgVigLabel, new SliderCallback() {
             @Override public void onValue(int v) {
                 coverBackground.setVignette(v / 100f);
                 bgVigLabel.setText("暗角 " + v + "%");
             }
         });
         bgTintLabel = new TextView(this);
-        addSliderRow(panel, "着色", 0, 0, 100, bgTintLabel, new SliderCallback() {
+        addSliderRow(settingsPanel, "着色", 0, 0, 100, bgTintLabel, new SliderCallback() {
             @Override public void onValue(int v) {
                 coverBackground.setTint(bgTintColor, v / 100f);
                 bgTintLabel.setText("着色 " + v + "%");

@@ -6,6 +6,18 @@
 逐词遮罩扫光、亮暗交叉淡入、强调/上浮动画、背景人声、翻译/音译、间奏三点、弹簧滚动、
 弧形排列、长按多选、封面 mesh 渐变背景，全部用 Canvas 画出来，可直接当库嵌进别的 Android 项目。
 
+## 效果预览
+
+| 搜索页 | 播放页 + 设置面板 |
+|---|---|
+| ![搜索页](docs/screenshots/search.png) | ![设置面板](docs/screenshots/settings.png) |
+| **逐词扫光（面板已收起）** | **间奏三点** |
+| ![逐词扫光](docs/screenshots/player.png) | ![间奏三点](docs/screenshots/interlude.png) |
+| **长按多选（复选框 + 完成）** | **粗体 + 弧形排列** |
+| ![长按多选](docs/screenshots/multi_select.png) | ![粗体+弧形](docs/screenshots/arc_bold.png) |
+| **弧形排列 + 背景着色** | **隐藏已播** |
+| ![弧形+着色](docs/screenshots/tint.png) | ![隐藏已播](docs/screenshots/hide_passed.png) |
+
 ## 仓库结构
 
 ```
@@ -41,7 +53,7 @@ player.setPlaying(true);
 
 `amll_demo_app/` 是一个可编译运行的完整演示：搜索网易云歌曲 → 进入播放页
 （模拟播放时钟驱动歌词），页面底部有全部开关：模糊/缩放/弹簧/翻译/音译/长按多选/
-弧形+角度/粗体/字号/字体/文字颜色/辉光/背景亮度/饱和/暗角/着色/封面取色，可收起面板。
+弧形+角度/粗体/字号/字体/文字颜色/辉光/已唱放大+倍率/背景亮度/饱和/暗角/着色/封面取色，可收起面板。
 
 Demo 的网易云 API 客户端（`NetEaseApi.java` + `Json.java`，同样零依赖）在
 `amll_demo_app/src/com/demo/amll/` 里，可以直接拷走用。
@@ -55,7 +67,8 @@ Demo 的网易云 API 客户端（`NetEaseApi.java` + `Json.java`，同样零依
 - 翻译 / 音译副行（逐字扫光，与主行同步）
 - 间奏三点动画
 - 弹簧滚动（按行间隔动态调 stiffness/damping）
-- 模糊、缩放、隐藏已播、点击 seek、长按多选（圆角背景 + 复选框）
+- 模糊、缩放、隐藏已播、点击 seek、长按多选（圆角背景 + 复选框 + 结束回调）
+- 正在播放行的已唱内容轻微放大（开关 + 倍率可调，默认 +4%）
 - 弧形排列 + 角度调节、字号/粗体/自定义字体、文字颜色/边缘辉光、封面取色
 - 封面 mesh 渐变背景（流动 + 暗角 + 亮度/饱和/暗角/着色可调）
 

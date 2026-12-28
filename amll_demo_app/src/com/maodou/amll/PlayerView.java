@@ -91,6 +91,8 @@ public class PlayerView extends View implements TimelineController.HighlightList
     public double textGlowStrength = 0.6;    // glow intensity 0..1
     public int textColor = 0xffffffff;       // lyric text colour (ARGB, alpha ignored)
     public boolean enableLongPressSelection = true; // long press enters multi-select mode
+    public boolean enableSungScale = true;   // slight grow for the already-sung part of the active line
+    public double sungScaleAmount = 0.04;    // sung grow ratio (0.04 = +4%)
 
     // ---------- geometry ----------
     private double em = 48;
@@ -434,6 +436,21 @@ public class PlayerView extends View implements TimelineController.HighlightList
     }
     public boolean isTextGlowEnabled() { return enableTextGlow; }
     public double getTextGlowStrength() { return textGlowStrength; }
+
+    /** Enables or disables the slight grow of the already-sung part of the active line. */
+    public void setEnableSungScale(boolean b) {
+        if (enableSungScale == b) return;
+        enableSungScale = b;
+        invalidate();
+    }
+
+    /** Sets the sung-part grow ratio (0..0.3, e.g. 0.04 = +4%). */
+    public void setSungScaleAmount(double amount) {
+        sungScaleAmount = Math.max(0, Math.min(0.3, amount));
+        invalidate();
+    }
+    public boolean isSungScaleEnabled() { return enableSungScale; }
+    public double getSungScaleAmount() { return sungScaleAmount; }
 
     /** Sets the lyric text colour (RGB). */
     public void setTextColor(int color) {
@@ -1338,6 +1355,7 @@ public class PlayerView extends View implements TimelineController.HighlightList
             boolean dyn = !layout.nonDynamic;
             boolean useMask = dyn && mask != null;
             double k = (mode == MODE_GRADIENT) ? 1.0 : settleBlend;
+            final double sungGrow = player.enableSungScale ? player.sungScaleAmount : 0.0;
             double relTime = (mode == MODE_GRADIENT)
                     ? (player.timeline.currentTime - data.startTime) : frozenRelTime;
             double fontSize = layout.fontSize;
@@ -1414,7 +1432,7 @@ public class PlayerView extends View implements TimelineController.HighlightList
                         double transX = sweep <= 0 ? 0 : emphasizedTransX(sweep) * k;
                         double glowLevel = transX * ep.blur;
                         double amount = ep.amount;
-                        double sScale = 1 + transX * 0.1 * amount;
+                        double sScale = (1 + transX * 0.1 * amount) * (1 + sungGrow * k * sweep);
                         double offX = -transX * 0.03 * amount * (totalChars / 2.0 - charIdx) * fontSize;
                         double offY = -transX * 0.025 * amount * fontSize;
                         double fy = emphasizedFloat(sweep, isBG) * fontSize * k;
@@ -1455,10 +1473,47 @@ public class PlayerView extends View implements TimelineController.HighlightList
                     paint.clearShadowLayer();
                     if (!dyn && lrcFrac > 0) {
                         // LRC line: wipe the whole line left-to-right over its own duration
-                        drawPlainSweep(canvas, layout, paint, a, baseline, lrcFrac, rowWidths, rowFracs, groupAlpha);
+                        float rowW = (rowWidths != null && a.row >= 0 && a.row < rowWidths.length)
+                                ? rowWidths[a.row] : (a.x + a.width);
+                        double rowFrac = (rowFracs != null && a.row >= 0 && a.row < rowFracs.length)
+                                ? rowFracs[a.row] : lrcFrac;
+                        float front = rowW * (float) rowFrac;
+                        float lfw = Math.max(1f, layout.fontSize * 1.6f);
+                        double sweep = clamp01((front + lfw - a.x) / (a.width + lfw));
+                        double grow = 1.0 + sungGrow * k * sweep;
+                        if (grow > 1.0005) {
+                            float cx = a.x + a.width / 2f;
+                            float cy = baseline + (fm.ascent + fm.descent) / 2f;
+                            canvas.save();
+                            canvas.translate(cx, cy);
+                            canvas.scale((float) grow, (float) grow);
+                            canvas.translate(-cx, -cy);
+                            drawPlainSweep(canvas, layout, paint, a, baseline, lrcFrac, rowWidths, rowFracs, groupAlpha);
+                            canvas.restore();
+                        } else {
+                            drawPlainSweep(canvas, layout, paint, a, baseline, lrcFrac, rowWidths, rowFracs, groupAlpha);
+                        }
                     } else {
-                        applyAlpha(paint, a.x, a.x + a.width, sx, fw, p, groupAlpha, dyn, useMask);
-                        canvas.drawText(a.text, a.x, baseline + (float) yOff, paint);
+                        // 正在播放的行：已唱（已扫过）的词稍微放大一点，未唱的部分保持原字号
+                        double grow = 1.0;
+                        if (useMask) {
+                            double sweep = fw > 0 ? clamp01((sx + fw - a.x) / (a.width + fw)) : 0.0;
+                            grow = 1.0 + sungGrow * k * sweep;
+                        }
+                        if (grow > 1.0005) {
+                            float cx = a.x + a.width / 2f;
+                            float cy = baseline + (float) yOff + (fm.ascent + fm.descent) / 2f;
+                            canvas.save();
+                            canvas.translate(cx, cy);
+                            canvas.scale((float) grow, (float) grow);
+                            canvas.translate(-cx, -cy);
+                            applyAlpha(paint, a.x, a.x + a.width, sx, fw, p, groupAlpha, dyn, useMask);
+                            canvas.drawText(a.text, a.x, baseline + (float) yOff, paint);
+                            canvas.restore();
+                        } else {
+                            applyAlpha(paint, a.x, a.x + a.width, sx, fw, p, groupAlpha, dyn, useMask);
+                            canvas.drawText(a.text, a.x, baseline + (float) yOff, paint);
+                        }
                     }
                 }
             }

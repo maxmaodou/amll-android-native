@@ -131,6 +131,8 @@ player.setOnSelectionFinishedListener(new PlayerView.OnSelectionFinishedListener
 | `textGlowStrength` | 0.6 | 辉光强度 0.05~1 |
 | `textColor` | 0xffffffff | 文字颜色（RGB） |
 | `enableLongPressSelection` | true | 长按进入多选 |
+| `enableSungScale` | true | 正在播放的行里已唱（已扫光）内容轻微放大 |
+| `sungScaleAmount` | 0.04 | 已唱内容放大倍率 0~0.3（0.04 = +4%） |
 
 ### 4.2 Setter / Getter 一览
 
@@ -156,6 +158,9 @@ player.setTextGlowStrength(0.8);      player.getTextGlowStrength();
 player.setTextColor(0xffffcc00);      player.getTextColor();
 
 player.setEnableLongPressSelection(true); player.isLongPressSelectionEnabled();
+
+player.setEnableSungScale(true);      player.isSungScaleEnabled();
+player.setSungScaleAmount(0.06);      player.getSungScaleAmount();
 
 player.getLineCount();  player.isNonDynamic();  player.hasDuetLine();
 player.getCurrentTime(); player.isInInterlude(); player.isPlaying();
@@ -245,6 +250,7 @@ int[] palette = bg.palette(4); // 封面取 4 个主色（带对比度兜底）�
 - 间奏三点动画（InterludeDots）
 - 弹簧滚动（SpringPolicy 按行间隔动态调参）
 - 模糊、缩放、隐藏已播、点击 seek、长按多选（圆角背景 + 复选框）
+- 正在播放行的已唱内容轻微放大（`enableSungScale` / `sungScaleAmount`，默认 +4%）
 - 弧形排列 + 角度调节、字号/粗体/字体、文字颜色/辉光、封面取色
 - Cover mesh 渐变背景（流动 + 暗角 + 亮度/饱和/暗角/着色可调）
 
