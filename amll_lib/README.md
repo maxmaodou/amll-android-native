@@ -38,7 +38,7 @@ amll_lib/
 
 ### 方式 A：拷源码（推荐）
 
-把 `amll_lib/src/com/amll` 整个目录拷到你项目的 `src/` 下（或 `app/src/main/java/`）。
+把 `amll_lib/src/com/maodou/amll` 整个目录拷到你项目的 `src/` 下（或 `app/src/main/java/`）。
 不需要任何额外依赖。包名不喜欢可以全局替换 `com.maodou.amll`。
 
 ### 方式 B：用编译好的 class / jar
@@ -85,10 +85,27 @@ player.setOnLineClickedListener(new PlayerView.OnLineClickedListener() {
 player.setOnSelectionChangedListener(new PlayerView.OnSelectionChangedListener() {
     @Override public void onSelectionChanged(boolean selectionMode, int selectedCount) { }
 });
+
+// 多选结束后回调，拿到选中的歌词行（按文档顺序）
+player.setOnSelectionFinishedListener(new PlayerView.OnSelectionFinishedListener() {
+    @Override public void onSelectionFinished(List<LyricLine> selectedLines) {
+        for (LyricLine l : selectedLines) {
+            String text = PlayerView.lineText(l);   // 该行纯文本
+        }
+    }
+});
 ```
 
 长按歌词行进入**多选模式**（每行前出现复选框 + 圆角背景）；点击切换勾选。
-取选中行：`player.getSelectedLineIndices()`；退出：`player.exitSelectionMode()`。
+结束多选（三种方式都会回调 `OnSelectionFinishedListener` 并返回所选歌词）：
+
+- `player.finishSelection()` —— 你自己在 UI 上放「完成」按钮时调用；
+- 取消勾选最后一行 —— 自动结束，返回空列表；
+- 返回键由宿主处理时调用 `player.finishSelection()`。
+
+其他 API：`player.getSelectedLineIndices()`（选中行索引）、`player.getSelectedLines()`（选中的
+`LyricLine` 列表）、`PlayerView.lineText(line)`（行纯文本）、`player.exitSelectionMode()`（取消，不回调
+`OnSelectionFinishedListener`）、`player.isSelectionMode()`。
 
 ---
 

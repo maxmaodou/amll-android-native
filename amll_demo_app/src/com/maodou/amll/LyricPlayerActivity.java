@@ -44,6 +44,7 @@ public class LyricPlayerActivity extends Activity {
     private static final int[] BG_TINTS = { 0xffffffff, 0xffff8a65, 0xff64b5f6, 0xff81c784, 0xffba68c8 };
     private static final String[] BG_TINT_NAMES = { "白", "橙", "蓝", "绿", "紫" };
     private Button textColorBtn, coverColorBtn;
+    private Button doneSelBtn;
     private int[] coverColors = null;
     private static final int[] TEXT_COLORS = {
             0xffffffff, 0xffffff00, 0xff64b5f6, 0xff81c784, 0xffff8a65, 0xffba68c8 };
@@ -450,6 +451,30 @@ public class LyricPlayerActivity extends Activity {
                 if (t >= 0) seekTo(t, true);
             }
         });
+        player.setOnSelectionChangedListener(new PlayerView.OnSelectionChangedListener() {
+            @Override public void onSelectionChanged(boolean selectionMode, int selectedCount) {
+                // in selection mode the bottom bar shows how many lines are chosen;
+                // tapping its done button finishes the selection and shows the picked lines
+                if (doneSelBtn != null) doneSelBtn.setVisibility(selectionMode ? View.VISIBLE : View.GONE);
+                if (selectionMode) {
+                    infoText.setText("已选 " + selectedCount + " 行 · 点击「完成」返回所选歌词");
+                } else {
+                    infoText.setText(songName + " - " + songArtist);
+                }
+            }
+        });
+        player.setOnSelectionFinishedListener(new PlayerView.OnSelectionFinishedListener() {
+            @Override public void onSelectionFinished(List<LyricLine> selectedLines) {
+                StringBuilder sb = new StringBuilder();
+                for (LyricLine l : selectedLines) {
+                    if (sb.length() > 0) sb.append("\\n");
+                    sb.append(PlayerView.lineText(l));
+                }
+                android.util.Log.d("AMLLSEL", "selected " + selectedLines.size() + " lines:\\n" + sb);
+                Toast.makeText(LyricPlayerActivity.this,
+                        "已选 " + selectedLines.size() + " 行:\\n" + sb, Toast.LENGTH_LONG).show();
+            }
+        });
 
         loadLyrics();
         loadCover();
@@ -483,7 +508,8 @@ public class LyricPlayerActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (player.isSelectionMode()) {
-            player.exitSelectionMode();
+            // finish (not cancel) so the listener receives the chosen lines
+            player.finishSelection();
             return;
         }
         super.onBackPressed();

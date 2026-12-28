@@ -19,7 +19,7 @@ LICENSE            AGPL-3.0（与上游 amll-dev/applemusic-like-lyrics 一致�
 
 ## 快速开始
 
-把 `amll_lib/src/com/amll` 拷进你的工程，然后：
+把 `amll_lib/src/com/maodou/amll` 拷进你的工程，然后：
 
 ```java
 PlayerView player = new PlayerView(context);

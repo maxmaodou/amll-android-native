@@ -84,18 +84,20 @@ def main():
                                  "description": "AMLL (applemusic-like-lyrics) native Android port",
                                  "has_issues": True, "has_wiki": False})
         print("created:", repo.get("html_url"))
-        empty = True
     else:
         print("repo exists:", repo.get("html_url"))
-        empty = repo.get("size", 0) == 0
 
     files = list_files(repo_dir)
     print("files:", len(files))
 
-    # --- bootstrap the first commit on an empty repo via the Contents API ---
+    # --- Does the branch already have commits? The repo "size" field is in KB and can be
+    #     0 for tiny repos, so probe the ref instead of trusting it. ---
+    code, ref = req("GET", base + "/git/ref/heads/" + branch, token, ok=(200, 404))
+    empty = code == 404
     parent_sha = None
+
     if empty:
-        # seed with README.md (small) so the git database exists
+        # bootstrap the first commit on an empty repo via the Contents API
         seed_path = None
         for full, rel in files:
             if rel == "README.md":
@@ -111,9 +113,8 @@ def main():
         code, ref = req("GET", base + "/git/ref/heads/" + branch, token)
         parent_sha = ref["object"]["sha"]
     else:
-        code, ref = req("GET", base + "/git/ref/heads/" + branch, token, ok=(200, 404))
-        if code == 200:
-            parent_sha = ref["object"]["sha"]
+        parent_sha = ref["object"]["sha"]
+        print("existing head:", parent_sha[:12])
 
     # --- blobs ---
     tree = []

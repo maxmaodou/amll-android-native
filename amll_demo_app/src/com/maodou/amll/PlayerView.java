@@ -42,6 +42,15 @@ public class PlayerView extends View implements TimelineController.HighlightList
     private OnSelectionChangedListener selectionListener;
     public void setOnSelectionChangedListener(OnSelectionChangedListener l) { selectionListener = l; }
 
+    /**
+     * Notified when multi-select finishes (done button / back / last item unchecked).
+     * Receives the selected lyric lines in document order, with their full text available
+     * via {@link #lineText(LyricLine)}.
+     */
+    public interface OnSelectionFinishedListener { void onSelectionFinished(List<LyricLine> selectedLines); }
+    private OnSelectionFinishedListener selectionFinishedListener;
+    public void setOnSelectionFinishedListener(OnSelectionFinishedListener l) { selectionFinishedListener = l; }
+
     // ---------- constants ----------
     static final double MAX_FRAME_DELTA = 100;
     static final double EMPHASIZE_SETTLE_MS = 250;
@@ -459,10 +468,45 @@ public class PlayerView extends View implements TimelineController.HighlightList
         return out;
     }
 
+    /** Returns the lyric lines currently selected in multi-select mode (document order). */
+    public List<LyricLine> getSelectedLines() {
+        List<LyricLine> out = new ArrayList<LyricLine>();
+        for (int i = 0; i < groups.size(); i++) {
+            if (selectedLines.contains(i)) out.add(groups.get(i).line);
+        }
+        return out;
+    }
+
+    /** Plain text of a lyric line (words + translation / romanization, if any). */
+    public static String lineText(LyricLine line) {
+        if (line == null) return "";
+        StringBuilder sb = new StringBuilder();
+        for (LyricLine.Word w : line.words) sb.append(w.word);
+        return sb.toString();
+    }
+
+    /**
+     * Finishes multi-select: reports the chosen lines to the listener and leaves the mode.
+     * Called by the "done" action, or automatically when the last selected item is unchecked.
+     */
+    public void finishSelection() {
+        if (!selectionMode) return;
+        List<LyricLine> picked = getSelectedLines();
+        selectionMode = false;
+        selectedLines.clear();
+        if (isAutoAlignSuspended) lastScrollActivityAt = SystemClock.uptimeMillis();
+        onSelectionChanged();
+        if (selectionFinishedListener != null) {
+            selectionFinishedListener.onSelectionFinished(picked);
+        }
+    }
+
+    /** Cancels multi-select without notifying the finish listener. */
     public void exitSelectionMode() {
         if (!selectionMode) return;
         selectionMode = false;
         selectedLines.clear();
+        if (isAutoAlignSuspended) lastScrollActivityAt = SystemClock.uptimeMillis();
         onSelectionChanged();
     }
 
@@ -478,8 +522,9 @@ public class PlayerView extends View implements TimelineController.HighlightList
         if (selectedLines.contains(index)) selectedLines.remove(index);
         else selectedLines.add(index);
         if (selectedLines.isEmpty()) {
-            selectionMode = false;
-            if (isAutoAlignSuspended) lastScrollActivityAt = SystemClock.uptimeMillis();
+            // last item unchecked -> selection is finished with an empty result
+            finishSelection();
+            return;
         }
         onSelectionChanged();
     }
