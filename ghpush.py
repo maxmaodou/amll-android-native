@@ -47,7 +47,7 @@ def list_files(root):
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [d for d in dirnames if d not in (".git", "build", "__pycache__")]
         for fn in filenames:
-            if fn.endswith((".apk", ".class", ".dex", ".ap_")):
+            if fn.endswith((".apk", ".dex", ".ap_")):
                 continue
             full = os.path.join(dirpath, fn)
             rel = os.path.relpath(full, root).replace(os.sep, "/")
